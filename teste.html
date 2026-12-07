@@ -589,9 +589,12 @@ var isMesAtual=hojeG.m===S.month&&hojeG.y===S.year;
 var isMesFuturo=S.year>hojeG.y||S.year===hojeG.y&&S.month>hojeG.m;
 var lastDay=new Date(S.year,S.month+1,0).getDate();
 var diasUteisTotal=0,diasUteisPassados=0;
+/* 07/12/2026: dia de trabalho = dtAberto (ter–sáb, ou segunda se marcada em config/diasTrabalho) OU qualquer dia com atendimento lançado (ex.: segunda trabalhada). */
+var _fatDia={};fs.forEach(function(r){_fatDia[r.date]=(_fatDia[r.date]||0)+flR(r)});
+var _mmT=S.month+1<10?"0"+(S.month+1):String(S.month+1);
+function _diaTrab(d){if(_fatDia[S.year+"-"+_mmT+"-"+(d<10?"0":"")+d])return!0;try{return dtAberto(S.year,S.month,d)}catch(_e){var w=new Date(S.year,S.month,d).getDay();return w!==0&&w!==1}}
 for(var d=1;d<=lastDay;d++){
-var wd=new Date(S.year,S.month,d).getDay();
-if(wd===0||wd===1)continue;
+if(!_diaTrab(d))continue;
 diasUteisTotal++;
 if(isMesAtual&&d<=hojeDia)diasUteisPassados++;
 }
@@ -611,7 +614,7 @@ for(var dc=1;dc<=diaLimite;dc++){
 var mm=S.month+1<10?"0"+(S.month+1):String(S.month+1),dd=dc<10?"0"+dc:String(dc);
 var valorDia=porDia[S.year+"-"+mm+"-"+dd]||0;
 var wdc=new Date(S.year,S.month,dc).getDay();
-var fechado=wdc===0||wdc===1;
+var fechado=!_diaTrab(dc);
 var cor=fechado?"#4b4438":(valorDia>=dailyTarget?"#34d399":"#e2685a");
 diasChart.push({n:dd,sem:DIASEM[wdc],v:valorDia,fechado:fechado,cor:cor});
 }
@@ -646,7 +649,7 @@ metaBlock='<div style="'+CARD_PREM+'">'
 +'<div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:#8a8270"><span>'+diasUteisRestantes+' dia(s) útil(eis) restante(s)</span><span style="color:'+(restante>0?"#cbbf9e":"#34d399")+';font-weight:600">'+(restante>0?"faltam "+fmt(restante):"meta batida 🎉")+'</span></div>'
 +'</div>'
 +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px">'
-+tile("🗓️","Dias úteis restantes",diasUteisRestantes,"de "+diasUteisTotal+" no mês (fecha dom/seg)")
++tile("🗓️","Dias úteis restantes",diasUteisRestantes,"de "+diasUteisTotal+" no mês ("+(dtCfg(S.month,S.year).segunda?"abre às segundas":"fecha dom/seg; segunda com atendimento conta")+")")
 +tile("📊","Média diária necessária",fmt(mediaNecessaria),restante>0?"para bater a meta no que falta do mês":"meta já batida")
 +tile("👥","Clientes atendidos",nCli,nSvcs+" atendimento(s) no mês")
 +tile("🎫","Ticket médio",fmt(ticketMedio))
