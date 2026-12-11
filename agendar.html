@@ -31,11 +31,18 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:500;transition:.15s}
 .chip[aria-pressed="true"]{background:var(--rose);border-color:var(--rose);color:#fff}
 .chip:disabled{opacity:.35;cursor:default}
-.pros{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
-.pro{border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:left;display:flex;align-items:center;gap:10px}
-.pro .av{width:36px;height:36px;border-radius:50%;background:var(--rose-l);color:var(--rose-d);font-weight:700;display:grid;place-items:center;flex-shrink:0}
-.pro span{font-weight:600;font-size:14px;text-transform:capitalize}
+.pros{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:10px}
+.pro{border:1.5px solid var(--line);border-radius:16px;padding:14px 8px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;transition:border-color .15s,background .15s}
+.pro .av{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#fbe9f0,#f3dcc4);color:var(--rose-d);font-weight:700;font-size:24px;display:grid;place-items:center;flex-shrink:0;object-fit:cover;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--line)}
+.pro .nm{font-weight:600;font-size:14px;text-transform:capitalize;line-height:1.2}
+.pro .es{font-size:11.5px;color:var(--soft);line-height:1.3}
 .pro[aria-pressed="true"]{border-color:var(--rose);background:var(--rose-l)}
+.pro[aria-pressed="true"] .av{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--rose)}
+.bio{display:flex;gap:14px;align-items:center;margin-top:12px;background:linear-gradient(135deg,#fdf3f7,#fbf4ec);border:1px solid var(--line);border-radius:16px;padding:14px}
+.bio img,.bio .av{width:84px;height:84px;border-radius:50%;object-fit:cover;flex-shrink:0;background:linear-gradient(135deg,#fbe9f0,#f3dcc4);color:var(--rose-d);font-weight:700;font-size:30px;display:grid;place-items:center}
+.bio h3{font-family:"Cormorant Garamond",serif;font-size:22px;line-height:1.1;text-transform:capitalize}
+.bio em{display:block;font-style:normal;font-size:12px;color:var(--rose-d);font-weight:600;margin:2px 0 4px}
+.bio p{font-size:13.5px;color:var(--ink);opacity:.85}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
 .day{flex:0 0 64px;border:1.5px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;scroll-snap-align:start}
 .day em{display:block;font-style:normal;font-size:11px;color:var(--soft);text-transform:uppercase;letter-spacing:.5px}
@@ -81,7 +88,7 @@ input:focus{border-color:var(--rose)}
   <section class="step" id="loading"><p class="note"><span class="spin"></span>Carregando horários…</p></section>
 </main>
 
-<p class="foot">Rua Barão de Jacareí, 525 · Jacareí/SP · Ter a sáb, 9h às 19h<br>
+<p class="foot">Rua Barão de Jacareí, 525 · Jacareí/SP · 9h às 19h<br>
 Dúvidas? <a href="https://wa.me/5512988850862" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a></p>
 
 <script>
@@ -101,6 +108,8 @@ function durTxt(m){var h=Math.floor(m/60),r=m%60;return h?(h+"h"+(r?pad(r):"")):
 function pad(n){return(n<10?"0":"")+n}
 function post(body){return fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok||j.ok===false)throw new Error(j.erro||"Não foi possível continuar.");return j})})}
 function totalMin(){return st.svcs.reduce(function(t,n){var s=C.servicos.filter(function(x){return x.nome===n})[0];return t+(s?s.duracao:60)},0)}
+function avHtml(p,cls){return p.foto&&/^https:\/\//.test(p.foto)?'<img class="'+cls+'" src="'+esc(p.foto)+'" alt="" loading="lazy" width="64" height="64">':'<span class="'+cls+'">'+esc(p.nome.charAt(0))+'</span>'}
+function diaOk(p,d){if(p.dias.indexOf(wd(d))<0)return false;if(Array.isArray(C.salaoAberto))return C.salaoAberto.indexOf(d)>=0;return true}
 function profObj(){return C.profissionais.filter(function(p){return p.nome===st.prof})[0]}
 
 function render(){
@@ -110,8 +119,9 @@ function render(){
     C.servicos.map(function(s){var on=st.svcs.indexOf(s.nome)>=0;return'<button class="chip" data-svc="'+esc(s.nome)+'" aria-pressed="'+on+'"'+(!on&&st.svcs.length>=4?" disabled":"")+'>'+esc(cap(s.nome))+'</button>'}).join("")+
     '</div>'+(st.svcs.length?'<p class="tot">Tempo estimado: '+durTxt(t)+'</p>':'')+'</section>';
   h+='<section class="step'+(st.svcs.length?"":" off")+'"><div class="st"><b>2</b><h2>Profissional</h2></div><div class="pros">'+
-    C.profissionais.map(function(p){return'<button class="pro" data-prof="'+esc(p.nome)+'" aria-pressed="'+(st.prof===p.nome)+'"><span class="av">'+esc(p.nome.charAt(0))+'</span><span>'+esc(cap(p.nome))+'</span></button>'}).join("")+'</div></section>';
-  var dias=[];if(p){for(var i=0;i<=C.diasAFrente;i++){var d=addD(C.hoje,i);if(p.dias.indexOf(wd(d))>=0)dias.push(d)}}
+    C.profissionais.map(function(p){return'<button class="pro" data-prof="'+esc(p.nome)+'" aria-pressed="'+(st.prof===p.nome)+'">'+avHtml(p,"av")+'<span class="nm">'+esc(cap(p.nome))+'</span>'+(p.esp?'<span class="es">'+esc(p.esp)+'</span>':'')+'</button>'}).join("")+'</div>'+
+    (p&&(p.bio||p.foto||p.esp)?'<div class="bio">'+(p.foto&&/^https:\/\//.test(p.foto)?'<img src="'+esc(p.foto)+'" alt="">':'<span class="av">'+esc(p.nome.charAt(0))+'</span>')+'<div><h3>'+esc(cap(p.nome))+'</h3>'+(p.esp?'<em>'+esc(p.esp)+'</em>':'')+(p.bio?'<p>'+esc(p.bio)+'</p>':'')+'</div></div>':'')+'</section>';
+  var dias=[];if(p){for(var i=0;i<=C.diasAFrente;i++){var d=addD(C.hoje,i);if(diaOk(p,d))dias.push(d)}}
   h+='<section class="step'+(st.svcs.length&&p?"":" off")+'"><div class="st"><b>3</b><h2>Dia</h2></div><div class="days">'+
     (p?dias.map(function(d){var x=d.split("-");return'<button class="day" data-dia="'+d+'" aria-pressed="'+(st.data===d)+'"><em>'+(d===C.hoje?"Hoje":DIAS[wd(d)])+'</em><strong>'+(+x[2])+'</strong><i>'+MES[+x[1]-1]+'</i></button>'}).join(""):'<p class="note">Escolha a profissional primeiro.</p>')+'</div></section>';
   var hz="";
@@ -155,7 +165,7 @@ function buscarHoras(){
 app.addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b||b.disabled)return;
   if(b.dataset.svc){var n=b.dataset.svc,i=st.svcs.indexOf(n);i>=0?st.svcs.splice(i,1):st.svcs.push(n);if(!st.svcs.length){st.data="";st.horas=null;st.hora=""}st.data?buscarHoras():render();return}
-  if(b.dataset.prof){st.prof=b.dataset.prof;var p=profObj();if(st.data&&p.dias.indexOf(wd(st.data))<0)st.data="";st.data?buscarHoras():(st.horas=null,st.hora="",render());return}
+  if(b.dataset.prof){st.prof=b.dataset.prof;var p=profObj();if(st.data&&!diaOk(p,st.data))st.data="";st.data?buscarHoras():(st.horas=null,st.hora="",render());return}
   if(b.dataset.dia){st.data=b.dataset.dia;buscarHoras();return}
   if(b.dataset.hora){st.hora=b.dataset.hora;st.erro="";render();var g=document.getElementById("f-nome");g&&g.scrollIntoView({behavior:"smooth",block:"center"});return}
   if(b.id==="f-go")enviar();
